@@ -1,0 +1,32 @@
+version: '3.9'
+
+services:
+  localstack:
+    image: localstack/localstack:latest
+    environment:
+      # Habilitamos CloudFormation y S3 (imprescindibles para "serverless deploy"),
+      # y usamos "events" (nombre de EventBridge en LocalStack).
+      - SERVICES=cloudformation,apigateway,lambda,dynamodb,sns,sqs,events,logs,iam,sts,s3
+      - DEBUG=1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    ports:
+      - "4566:4566"         # endpoint unificado de LocalStack
+    volumes:
+      - "./.localstack:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+  mysql:
+    image: mysql:8
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - TZ=UTC
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - ./mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
